@@ -75,9 +75,5 @@ pub(super) fn handle_overlay_and_toolbar_clicks(state: &mut GameState) -> bool {
     }
 
     // Don't process mouse placement if cursor is over the toolbar.
-    if mouse_position().1 > toolbar_y {
-        return true;
-    }
-
-    false
+    mouse_position().1 > toolbar_y
 }
