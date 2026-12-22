@@ -30,7 +30,7 @@ A narrative-driven 2D factory automation game built in Rust. You are **FORGE** �
 - **Endgame goal**: reconstruct consciousness (50,000 items crafted)
 
 ### Quality of Life
-- **Tutorial** (5-step guided walkthrough, press H to toggle)
+- **Tutorial** (guided walkthrough, press H to toggle)
 - **Recipe picker** (click assembler → visual popup with all recipes and availability)
 - **Recipe browser** (E key — full reference of what makes what)
 - **Production stats** (V key — playtime, items/min, building counts)
@@ -49,31 +49,31 @@ A narrative-driven 2D factory automation game built in Rust. You are **FORGE** �
 - **Splitters** (alternate items between two outputs)
 - **Storage chests** (auto-feed player inventory)
 - **Inserters** (4 tiers — regular/long/fast/stack)
-- **Trains** (click train stop to spawn, auto-routes between all stops)
 - **Roboport logistics** (auto-delivers items from inventory to nearby machines)
 
 ### Technical
 - **100% offline** — single binary, no network code, no internet required
-- **~1.2 MB** release binary (LTO + strip)
+- Release binary built with LTO + strip
 - **60 FPS** with adaptive LOD (auto-degrades if FPS drops)
 - **Unified sprite atlas** — ALL sprites packed into single 512×512 texture (zero texture switches)
 - **Animated sprites** — machines pulse when active, inserter arms swing, enemies walk, furnaces flicker
 - **Night lighting** — active buildings emit colored light pools (furnaces glow orange, labs glow blue)
 - **Full save/load** — preserves research, story, inventory, power, day/night, build radius
-- **Bincode save format** (10x smaller than JSON, loads old JSON saves too)
+- **Bincode save format** (smaller than JSON, loads old JSON saves too)
 - **Zero compiler warnings** — clean build
 - **Overflow-safe resource accounting** — building costs are paid and refunded with saturating arithmetic, so inventory counts never wrap or panic
-- **Exportable spritesheet** — `assets/spritesheet.png` can be replaced with custom art
+- **Spritesheet export** — the generated atlas is written to `assets/spritesheet.png` at startup (the file is not read back)
 
 ## How to Run
 
-Requires [Rust](https://rustup.rs/) (1.70+).
+Requires [Rust](https://rustup.rs/) (1.87+, for `u64::is_multiple_of`).
 
 ```bash
 # Clone and run
 git clone <repo-url>
 cd autoforge
 cargo run --release
+cargo test
 ```
 
 This builds and launches the game. First build takes a few minutes; subsequent runs are near-instant.
@@ -117,7 +117,7 @@ The compiled binary is at `target/release/autoforge` — you can run it directly
 
 ### Getting Started
 1. You spawn next to your crashed ship (FORGE BASE) with starter resources
-2. All 4 ore types (iron, copper, coal, stone) are within 8 tiles of spawn
+2. The 4 starter ores (iron, copper, coal, stone) are within 8 tiles of spawn
 3. Place a **Miner** on ore → items flow onto adjacent belt automatically
 4. Feed ore + coal into a **Furnace** via inserters → produces plates
 5. Put plates into a **Storage Chest** → they become your building inventory
@@ -150,15 +150,17 @@ Inserter (item) + Iron Plate → Green Science
 4. Set up Green Science chain (Wire → Circuit → Inserter item)
 5. Research unlocks: belts tiers, fast inserters, steel, solar, military
 6. Defend against enemy waves (turrets + walls + ammo)
-7. Scale up: chemical processing, nuclear power, trains
+7. Scale up: chemical processing, nuclear power
 8. Reach 50,000 items crafted → consciousness restored → narrative end
 
 ## Architecture
 
 | Module | Purpose |
 |--------|---------|
-| `main.rs` | Game loop, input, UI (unified draw_panel system) |
-| `types.rs` | Core enums: Resource (42 types), BuildingKind (40+), Direction, GridPos |
+| `main.rs` | Game loop |
+| `input/` | Hotkeys, placement, overlay clicks |
+| `ui/` | HUD, toolbar, popups (unified draw_panel system) |
+| `types.rs` | Core enums: Resource, BuildingKind, Direction, GridPos |
 | `grid.rs` | Flat Vec<Tile> grid, spatial item index, coordinate math |
 | `building.rs` | Generational arena for buildings, placement validation |
 | `item.rs` | Pre-allocated item pool (zero alloc in hot path) |
@@ -170,20 +172,18 @@ Inserter (item) + Iron Plate → Green Science
 | `power.rs` | Global power pool (boilers, solar, nuclear, brownout) |
 | `daynight.rs` | 7-min day / 3-min night cycle, solar multiplier |
 | `pollution.rs` | Sparse diffusion, tree absorption |
-| `enemy.rs` | 8 types, evolution, wave spawning, pathfinding |
+| `enemy.rs` | 8 types, evolution, wave spawning, straight-line movement toward the map center |
 | `combat.rs` | Turret targeting, ammo consumption |
-| `train.rs` | Train entities, schedule-based movement |
+| `train.rs` | Train entities (not ticked; trains are not playable yet) |
 | `story.rs` | 24 narrative beats triggered by milestones |
-| `milestones.rs` | 14 achievements with resource rewards |
+| `milestones.rs` | Achievements with resource rewards |
 | `cutscene.rs` | Intro sequence with typewriter text + FORGE avatar |
-| `sprites.rs` | 64-color palette, procedural pixel art (all sprites in code) |
-| `render.rs` | LOD rendering, atlas ground, frustum culling, corner belts |
-| `atlas.rs` | Unified texture atlas packer |
-| `batcher.rs` | Mesh-based sprite batcher for 1-draw-call rendering |
+| `sprites/` | 64-color palette, procedural pixel art (all sprites in code), atlas packing |
+| `render/` | LOD rendering, atlas ground, frustum culling, corner belts |
 | `save.rs` | Bincode binary saves (with JSON fallback) |
 | `mapgen.rs` | Procedural world: biomes, ores, water, forests, crash debris |
 | `buildcost.rs` | Building resource costs, affordability checks |
-| `camera.rs` | Pan/zoom with edge-scroll and Home key |
+| `camera.rs` | Pan/zoom, map overview |
 | `fluid.rs` | Pump jack oil extraction |
 | `splitter.rs` | Belt splitting with alternation |
 
@@ -195,7 +195,7 @@ Inserter (item) + Iron Plate → Green Science
 - Frustum culling for all entities
 - Sparse pollution diffusion (only processes polluted tiles)
 - Pre-allocated generational arenas (zero heap alloc in hot paths)
-- Binary save format (bincode — 10x smaller than JSON)
+- Binary save format (bincode)
 - Release build: LTO + single codegen unit + stripped symbols
 
 ## License
