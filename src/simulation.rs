@@ -168,7 +168,7 @@ pub(super) fn simulation_tick(state: &mut GameState, sfx: &sound::SoundEffects) 
             // Drain the chest buffer, then fold into inventory via the shared API.
             let drained: Vec<types::Resource> = match state.buildings.get_mut(bid) {
                 Some(building) => match &mut building.machine_state {
-                    Some(ms) => ms.input_buffer.drain(..).collect(),
+                    Some(ms) => std::mem::take(&mut ms.input_buffer),
                     None => Vec::new(),
                 },
                 None => Vec::new(),
